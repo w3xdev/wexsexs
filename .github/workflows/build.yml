@@ -1,0 +1,51 @@
+
+name: Xash3D Android Build
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y git python3 python3-pip build-essential cmake
+
+      - name: Setup Android NDK
+        run: |
+          wget https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip android-ndk-r26d-linux.zip
+          echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
+
+      - name: Clone Xash3D FWGS
+        run: |
+          git clone https://github.com/FWGS/xash3d-fwgs.git
+          cd xash3d-fwgs
+          git submodule update --init --recursive
+
+      - name: Configure (WAF)
+        run: |
+          cd xash3d-fwgs
+          export PATH=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
+          export CC=aarch64-linux-android24-clang
+          export CXX=aarch64-linux-android24-clang++
+
+          python3 waf configure
+
+      - name: Build
+        run: |
+          cd xash3d-fwgs
+          python3 waf build
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libxash
+          path: xash3d-fwgs/build
